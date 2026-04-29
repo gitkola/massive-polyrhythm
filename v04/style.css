@@ -1,0 +1,177 @@
+:root {
+    --bg-dark: #111;
+    --panel-bg: #1a1a1a;
+    --border-color: #333;
+    --accent: #ff0044;
+    --accent-hover: #ff3366;
+    --text-main: #fff;
+    --text-muted: #888;
+}
+
+/* Base resets for mobile native feel */
+* { 
+    box-sizing: border-box; margin: 0; padding: 0; 
+    -webkit-tap-highlight-color: transparent; /* Remove mobile tap highlight */
+}
+
+body, html {
+    width: 100%; 
+    height: 100dvh; /* Fixes layout shifting due to browser address bars */
+    background-color: var(--bg-dark);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-main);
+    overflow: hidden;
+    
+    /* Native App Behavior */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none; /* Prevent long-press context menu */
+    overscroll-behavior: none; /* Prevent pull-to-refresh & bounce */
+}
+
+/* Layout */
+.app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    /* Handle Notch and Safe Areas on mobile devices */
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+
+/* Presets Controls */
+.preset-controls {
+    display: flex; gap: 8px; padding: 10px 15px;
+    background: #000; border-bottom: 1px solid var(--border-color);
+    align-items: center; z-index: 10;
+}
+.preset-controls select, .preset-controls input {
+    background: #222; color: #fff; border: 1px solid #444; border-radius: 6px;
+    padding: 8px; font-size: 16px; /* 16px prevents iOS auto-zoom */
+    outline: none; flex-grow: 1; min-width: 0;
+}
+
+.btn-small {
+    background: #333; color: #fff; border: none; padding: 8px 14px;
+    border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold;
+    transition: background 0.2s; white-space: nowrap;
+}
+.btn-small:active { background: #555; }
+#btn-save-preset { background: var(--accent); }
+#btn-save-preset:active { background: var(--accent-hover); }
+
+/* Waveform Wrapper */
+.waveform-wrapper {
+    width: 100%; height: 120px; min-height: 40px; max-height: 40vh;
+    resize: vertical; overflow: hidden; position: relative;
+    background: #080808; border-bottom: 2px solid #222; flex-shrink: 0;
+}
+#waveform-canvas { display: block; width: 100%; height: 100%; }
+.resize-handle {
+    position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 40px; height: 4px; border-top: 1px solid #555; border-bottom: 1px solid #555;
+    pointer-events: none;
+}
+
+/* Visualizer Container */
+.canvas-container {
+    flex-grow: 1; position: relative; overflow: hidden; touch-action: none;
+}
+#canvas { display: block; width: 100%; height: 100%; }
+
+/* Mobile-First UI Panel */
+.ui-panel {
+    background: var(--panel-bg); border-top: 1px solid var(--border-color);
+    display: flex; flex-direction: column; max-height: 45dvh; z-index: 10;
+}
+.scrollable-controls {
+    overflow-y: auto; padding-bottom: max(20px, env(safe-area-inset-bottom));
+    overscroll-behavior-y: contain; /* Prevents scroll chaining */
+}
+
+.panel-section { padding: 12px 15px; border-bottom: 1px solid #222; }
+.panel-section h3 { font-size: 0.75rem; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 10px; font-weight: 600; }
+
+/* Transport Toolbar */
+.transport-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #000; padding: 8px 15px; flex-shrink: 0;
+}
+.icon-btn {
+    background: var(--accent); color: white; border: none; border-radius: 50%;
+    width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 0.1s;
+}
+.icon-btn:active { transform: scale(0.95); }
+.icon-btn svg { width: 28px; height: 28px; }
+
+.bpm-control {
+    display: flex; align-items: center; background: #222; border-radius: 8px; overflow: hidden;
+}
+.bpm-control button {
+    background: transparent; color: var(--text-muted); border: none; padding: 12px 16px; 
+    font-size: 1.1rem; font-weight: bold; cursor: pointer; touch-action: manipulation;
+}
+.bpm-control button:active { color: var(--text-main); background: #333; }
+.bpm-display { display: flex; flex-direction: column; align-items: center; padding: 0 10px; }
+.bpm-label { font-size: 0.6rem; color: var(--accent); letter-spacing: 1px; font-weight: bold; }
+#bpm-input {
+    background: transparent; border: none; color: var(--text-main); font-family: monospace; 
+    font-size: 1.2rem; text-align: center; width: 70px; outline: none; padding: 0;
+}
+
+/* Control Grids */
+.control-grid {
+    display: grid;
+    /* Ergonomic sizing to prevent squished layouts */
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.control-group { display: flex; flex-direction: column; }
+.control-group label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500;}
+
+/* Slider Row Layout */
+.slider-row {
+    display: flex; gap: 8px; align-items: center; width: 100%;
+}
+
+.val-btn {
+    width: 32px; height: 32px; flex-shrink: 0;
+    background: #2a2a2a; color: #fff; border: 1px solid #444; border-radius: 6px;
+    font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: manipulation; /* Faster touch response */
+}
+.val-btn:active { background: var(--accent); border-color: var(--accent); }
+
+select, input[type="number"] {
+    background: #2a2a2a; color: var(--text-main); border: 1px solid #444;
+    border-radius: 6px; padding: 6px 8px; font-size: 16px; outline: none;
+}
+select { width: 100%; height: 36px; }
+
+input[type="number"] {
+    width: 60px; text-align: center; -moz-appearance: textfield; flex-shrink: 0;
+}
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none; margin: 0;
+}
+
+input[type="range"] {
+    -webkit-appearance: none; flex-grow: 1; height: 6px; min-width: 40px; padding: 0;
+    background: #2a2a2a; border-radius: 3px; border: none; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--accent); cursor: pointer;
+    box-shadow: 0 0 5px rgba(0,0,0,0.5);
+}
+
+.kb-hint { text-align: center; font-size: 0.65rem; color: #555; margin-top: 15px; }
+
+/* Responsive adjustments for very small screens */
+@media (max-width: 340px) {
+    .control-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Massive Polyrhythm Sequencer v2</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Preset Management Toolbar -->
+        <div class="preset-controls">
+            <select id="preset-select" title="Select Preset"></select>
+            <input type="text" id="preset-name" placeholder="Preset name...">
+            <button id="btn-save-preset" class="btn-small">Save</button>
+            <button id="btn-delete-preset" class="btn-small">Delete</button>
+        </div>
+
+        <!-- Waveform Output Visualizer (Resizable) -->
+        <div id="waveform-wrapper" class="waveform-wrapper" title="Drag the bottom edge to resize height">
+            <canvas id="waveform-canvas"></canvas>
+            <div class="resize-handle"></div>
+        </div>
+
+        <!-- Main Visualizer Area -->
+        <div id="main-canvas-container" class="canvas-container">
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <!-- Mobile-First Compact UI Panel -->
+        <div class="ui-panel">
+            
+            <!-- Transport Toolbar -->
+            <div class="panel-section transport-toolbar">
+                <button id="btn-play-stop" class="icon-btn" title="Play/Stop (Spacebar)">
+                    <svg viewBox="0 0 24 24" id="icon-play"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+                    <svg viewBox="0 0 24 24" id="icon-stop" style="display:none;"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>
+                </button>
+                
+                <div class="bpm-control">
+                    <button id="bpm-coarse-down" title="-10 BPM">&lt;&lt;</button>
+                    <button id="bpm-fine-down" title="-1 BPM">&lt;</button>
+                    <div class="bpm-display">
+                        <span class="bpm-label">BPM</span>
+                        <input type="text" id="bpm-input" value="060.00" />
+                    </div>
+                    <button id="bpm-fine-up" title="+1 BPM">&gt;</button>
+                    <button id="bpm-coarse-up" title="+10 BPM">&gt;&gt;</button>
+                </div>
+            </div>
+
+            <div class="scrollable-controls">
+                
+                <!-- Sequence Adjustments -->
+                <div class="panel-section">
+                    <h3>SEQUENCE</h3>
+                    <div class="control-grid">
+                        <div class="control-group">
+                            <label>Algorithm</label>
+                            <select data-bind="algo">
+                                <option value="linear">Linear (1, 2, 3...)</option>
+                                <option value="evens">Evens (2, 4, 6...)</option>
+                                <option value="odds">Odds (1, 3, 5...)</option>
+                                <option value="primes">Primes (2, 3, 5...)</option>
+                            </select>
+                        </div>
+                        <div class="control-group">
+                            <label>Tracks</label>
+                            <div class="slider-row">
+                                <input type="range" data-bind="tracksCount" min="1" max="100">
+                                <input type="number" data-bind="tracksCount" min="1" max="100">
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label>Offset</label>
+                            <div class="slider-row">
+                                <input type="range" data-bind="offset" min="0" max="50">
+                                <input type="number" data-bind="offset" min="0" max="50">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Synth Adjustments -->
+                <div class="panel-section">
+                    <h3>SYNTHESIZER</h3>
+                    <div class="control-grid synth-grid">
+                        <div class="control-group">
+                            <label>WAVE</label>
+                            <select data-bind="wave">
+                                <option value="sine">Sine</option>
+                                <option value="triangle">Triangle</option>
+                                <option value="square">Square</option>
+                                <option value="sawtooth">Sawtooth</option>
+                                <option value="custom">Custom Pluck</option>
+                            </select>
+                        </div>
+                        <div class="control-group">
+                            <label>VOICING</label>
+                            <select data-bind="poly">
+                                <option value="poly">Polyphonic</option>
+                                <option value="mono">Monophonic</option>
+                            </select>
+                        </div>
+                        <div class="control-group"><label>OSC (Hz)</label><div class="slider-row"><input type="range" data-bind="baseFreq" min="20" max="200"><input type="number" data-bind="baseFreq"></div></div>
+                        <div class="control-group"><label>MOD (Detune)</label><div class="slider-row"><input type="range" data-bind="modDetune" min="0" max="100"><input type="number" data-bind="modDetune"></div></div>
+                        
+                        <!-- Amplitude Envelope -->
+                        <div class="control-group"><label>AMP ATTACK</label><div class="slider-row"><input type="range" data-bind="atk" min="0" max="100"><input type="number" data-bind="atk"></div></div>
+                        <div class="control-group"><label>AMP DECAY</label><div class="slider-row"><input type="range" data-bind="dec" min="0" max="100"><input type="number" data-bind="dec"></div></div>
+                        <div class="control-group"><label>AMP SUSTAIN</label><div class="slider-row"><input type="range" data-bind="sus" min="0" max="100"><input type="number" data-bind="sus"></div></div>
+                        <div class="control-group"><label>AMP RELEASE</label><div class="slider-row"><input type="range" data-bind="rel" min="0" max="100"><input type="number" data-bind="rel"></div></div>
+
+                        <!-- Filter Envelope -->
+                        <div class="control-group"><label>FILT ATTACK</label><div class="slider-row"><input type="range" data-bind="fAtk" min="0" max="100"><input type="number" data-bind="fAtk"></div></div>
+                        <div class="control-group"><label>FILT DECAY</label><div class="slider-row"><input type="range" data-bind="fDec" min="0" max="100"><input type="number" data-bind="fDec"></div></div>
+                        <div class="control-group"><label>FILT SUSTAIN</label><div class="slider-row"><input type="range" data-bind="fSus" min="0" max="100"><input type="number" data-bind="fSus"></div></div>
+                        <div class="control-group"><label>FILT RELEASE</label><div class="slider-row"><input type="range" data-bind="fRel" min="0" max="100"><input type="number" data-bind="fRel"></div></div>
+
+                        <!-- Filter Config -->
+                        <div class="control-group"><label>LPF (Hz)</label><div class="slider-row"><input type="range" data-bind="lpf" min="10" max="10000"><input type="number" data-bind="lpf"></div></div>
+                        <div class="control-group"><label>HPF (Hz)</label><div class="slider-row"><input type="range" data-bind="hpf" min="10" max="2000"><input type="number" data-bind="hpf"></div></div>
+                        <div class="control-group"><label>ENV AMT</label><div class="slider-row"><input type="range" data-bind="envAmt" min="0" max="100"><input type="number" data-bind="envAmt"></div></div>
+                        
+                        <!-- Modulation & Visuals -->
+                        <div class="control-group"><label>LFO RATE</label><div class="slider-row"><input type="range" data-bind="lfoRate" min="1" max="50"><input type="number" data-bind="lfoRate"></div></div>
+                        <div class="control-group"><label>LFO DEPTH</label><div class="slider-row"><input type="range" data-bind="lfoDepth" min="0" max="100"><input type="number" data-bind="lfoDepth"></div></div>
+                        <div class="control-group"><label>VOLUME</label><div class="slider-row"><input type="range" data-bind="vol" min="0" max="100"><input type="number" data-bind="vol"></div></div>
+                        
+                        <!-- History View Settings -->
+                        <div class="control-group"><label>WAVE HIST (s)</label><div class="slider-row"><input type="range" data-bind="waveDuration" min="0.5" max="10" step="0.5"><input type="number" data-bind="waveDuration" step="0.5"></div></div>
+                    </div>
+                </div>
+                <p class="kb-hint">Play synth: A, W, S, E, D, F, T, G, Y, H, U, J</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+/* CSS Reset and Canvas setup */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body, html {
+    width: 100%; height: 100%;
+    background-color: #0a0a0a;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    color: #eee;
+}
+canvas {
+    display: block; width: 100%; height: 100%;
+}
+
+/* Compact Mobile-First UI Panel */
+#ui-panel {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(15, 15, 15, 0.85);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 12px 15px;
+    z-index: 10;
+    max-height: 45vh;
+    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Sections */
+.panel-section {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Transport Controls */
+.transport-section { flex-wrap: wrap; justify-content: center; }
+#btn-play {
+    background: #ff0044; color: white;
+    border: none; border-radius: 6px;
+    width: 44px; height: 44px;
+    cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    transition: background 0.1s;
+}
+#btn-play:hover { background: #ff3366; }
+#btn-play:active { transform: scale(0.95); }
+#btn-play svg { width: 24px; height: 24px; }
+
+.bpm-controls {
+    display: flex; align-items: center; gap: 4px;
+    background: #111; padding: 4px; border-radius: 6px;
+    border: 1px inset #222; position: relative;
+}
+.bpm-controls button {
+    background: #2a2a2a; border: none; color: #aaa;
+    border-radius: 4px; padding: 6px 10px; font-weight: bold;
+    cursor: pointer; font-size: 12px;
+}
+.bpm-controls button:hover { background: #444; color: #fff; }
+.bpm-controls button:active { background: #ff0044; }
+#bpm-display {
+    background: transparent; border: none;
+    color: #0f0; font-family: 'Courier New', Courier, monospace;
+    font-size: 18px; width: 75px; text-align: center;
+    pointer-events: none; text-shadow: 0 0 5px rgba(0,255,0,0.5);
+}
+.label-text { font-size: 10px; color: #666; font-weight: bold; margin-left: 4px; }
+
+/* Sequence & Synth Groups */
+.control-group {
+    display: flex; flex-direction: column; gap: 4px;
+}
+.control-group label {
+    font-size: 9px; font-weight: 700; color: #888;
+    letter-spacing: 0.5px;
+}
+.control-group label span { color: #fff; }
+
+select, input[type="range"] {
+    background: #1a1a1a; color: #fff;
+    border: 1px solid #333; border-radius: 4px;
+    padding: 4px; font-size: 11px;
+}
+
+/* Custom Range Sliders */
+input[type="range"] {
+    -webkit-appearance: none; width: 70px; height: 6px; padding: 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #ff0044; cursor: pointer;
+}
+
+.synth-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+    gap: 10px; width: 100%; min-width: 280px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    #ui-panel { justify-content: flex-start; }
+    .panel-section { width: 100%; flex-wrap: wrap; }
+    input[type="range"] { width: 100%; }
+}

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Massive Polyrhythm Sequencer</title>
+    <style>
+        /* CSS Reset and Fullscreen setup */
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #111; /* Dark mode aesthetic */
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Start Screen Overlay */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(17, 17, 17, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+            color: #fff;
+            transition: opacity 0.5s ease;
+        }
+        h1 {
+            font-weight: 300;
+            letter-spacing: 4px;
+            margin-bottom: 5px;
+            font-size: 2rem;
+            text-align: center;
+        }
+        p {
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+        button {
+            background: #ff0044;
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 20px rgba(255, 0, 68, 0.4);
+            letter-spacing: 1px;
+        }
+        button:hover {
+            background: #ff3366;
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 6px 25px rgba(255, 0, 68, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <h1>MASSIVE POLYRHYTHM</h1>
+        <p>1 to 80 simultaneous tracks • Harmonic Synthesizer</p>
+        <button id="start-btn">Start Visualizer</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        /**
+         * ENGINE CONFIGURATION
+         */
+        const NUM_TRACKS = 80;        // Track 1 has 1 beat, Track 80 has 80 beats
+        const CYCLE_TIME = 12;        // Time in seconds for one complete left-to-right sweep
+        const BASE_FREQ = 44;         // Base fundamental frequency (Hz) for the harmonic series
+
+        // Canvas Context
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        // Audio Context & Nodes
+        let audioCtx, masterGain, compressor, customWave, convolver;
+        let isPlaying = false;
+        let startTime = 0;
+        let nextNoteTimes =[];
+
+        // UI references
+        const uiLayer = document.getElementById('ui-layer');
+        const startBtn = document.getElementById('start-btn');
+
+        // Handle resizing dynamically
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        /**
+         * SYNTHESIZER & AUDIO ENGINE
+         */
+        function initAudio() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+
+            // 1. Create a rich custom waveform (fundamental + mild overtones) for a "pluck" sound
+            const real = new Float32Array([0, 1, 0.6, 0.3, 0.1, 0.05]); 
+            const imag = new Float32Array([0, 0, 0, 0, 0, 0]);
+            customWave = audioCtx.createPeriodicWave(real, imag);
+
+            // 2. Setup dynamics compressor (vital to prevent 80 simultaneous notes from blowing out speakers)
+            compressor = audioCtx.createDynamicsCompressor();
+            compressor.threshold.value = -24;
+            compressor.knee.value = 12;
+            compressor.ratio.value = 12;
+            compressor.attack.value = 0.003;
+            compressor.release.value = 0.25;
+
+            // 3. Master Gain
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.6; // Base volume
+
+            // 4. Synthesize an impulse response for luscious cinematic Reverb
+            convolver = createReverb(audioCtx);
+            const reverbGain = audioCtx.createGain();
+            reverbGain.gain.value = 0.4; // 40% wet reverb mix
+
+            // Routing
+            masterGain.connect(compressor);
+            masterGain.connect(convolver);
+            convolver.connect(reverbGain);
+            reverbGain.connect(compressor);
+            compressor.connect(audioCtx.destination);
+        }
+
+        function createReverb(context) {
+            const sampleRate = context.sampleRate;
+            const length = sampleRate * 2.5; // 2.5 seconds reverb tail
+            const impulse = context.createBuffer(2, length, sampleRate);
+            const left = impulse.getChannelData(0);
+            const right = impulse.getChannelData(1);
+            
+            for (let i = 0; i < length; i++) {
+                const decay = Math.exp(-i / (sampleRate * 0.4)); // Exponential decay
+                left[i] = (Math.random() * 2 - 1) * decay;
+                right[i] = (Math.random() * 2 - 1) * decay;
+            }
+            
+            const conv = context.createConvolver();
+            conv.buffer = impulse;
+            return conv;
+        }
+
+        function playNote(time, trackIndex) {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            const panner = audioCtx.createStereoPanner();
+
+            osc.setPeriodicWave(customWave);
+            
+            // Frequencies form a massive harmonic series (44Hz, 88Hz, 132Hz, etc)
+            osc.frequency.value = BASE_FREQ * (trackIndex + 1);
+
+            // Velocity / Volume contouring (Higher pitches are quieter to balance the mix)
+            const trackGain = 0.12 / Math.sqrt(trackIndex + 1);
+            
+            // Envelope (Pluck/Marimba shape)
+            gainNode.gain.setValueAtTime(0, time);
+            gainNode.gain.linearRampToValueAtTime(trackGain, time + 0.005);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, time + 0.4);
+
+            // Spread audio in stereo space based on track index
+            panner.pan.value = (trackIndex / (NUM_TRACKS - 1)) * 1.6 - 0.8;
+
+            osc.connect(gainNode);
+            gainNode.connect(panner);
+            panner.connect(masterGain);
+
+            osc.start(time);
+            osc.stop(time + 0.5);
+        }
+
+        /**
+         * LOOKAHEAD SCHEDULER (Ensures 100% perfect timing unlinked from frame rates)
+         */
+        function schedule() {
+            if (!isPlaying) return;
+
+            let currentTime = audioCtx.currentTime;
+            let lookahead = 0.1; // 100ms scheduling window
+
+            for (let i = 0; i < NUM_TRACKS; i++) {
+                let beats = i + 1; // Track 0 = 1 beat, Track 79 = 80 beats
+                let interval = CYCLE_TIME / beats;
+
+                // If next note for this track falls inside the lookahead window, schedule it
+                while (nextNoteTimes[i] < currentTime + lookahead) {
+                    playNote(nextNoteTimes[i], i);
+                    nextNoteTimes[i] += interval;
+                }
+            }
+
+            // Run scheduler loop rapidly
+            setTimeout(schedule, 25);
+        }
+
+        /**
+         * HIGH-PERFORMANCE VISUAL RENDERER
+         */
+        function draw() {
+            requestAnimationFrame(draw);
+
+            // 1. Clear background
+            ctx.fillStyle = '#141414';
+            ctx.fillRect(0, 0, width, height);
+
+            if (!isPlaying || !audioCtx) return;
+
+            // Calculate precise playhead position
+            const elapsedTime = audioCtx.currentTime - startTime;
+            const cycleProgress = (elapsedTime % CYCLE_TIME) / CYCLE_TIME;
+            const lineX = cycleProgress * width;
+            const trackHeight = height / NUM_TRACKS;
+            const PI2 = Math.PI * 2;
+            const defaultRadius = trackHeight * 0.25;
+
+            // 2. Draw Faint Track Guidelines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 0; i < NUM_TRACKS; i++) {
+                const y = i * trackHeight + trackHeight / 2;
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+
+            // 3. Render Dots
+            // Optimization: We draw all 'inactive' static dots in one single massive path
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.beginPath();
+            
+            let activeDots =[]; // Keep track of dots currently being hit by the line
+
+            for (let i = 0; i < NUM_TRACKS; i++) {
+                const y = i * trackHeight + trackHeight / 2;
+                const beats = i + 1;
+
+                for (let k = 0; k < beats; k++) {
+                    const dotX = (k / beats) * width;
+                    
+                    // Calculate visual distance between playhead and dot
+                    let dist = lineX - dotX;
+                    
+                    // Handle wrap-around visually (when playhead jumps from right edge to left edge)
+                    if (dist < -width / 2) dist += width;
+                    if (dist > width / 2) dist -= width;
+
+                    // If line is very close to the dot, save it to draw with glow
+                    if (dist >= -width * 0.005 && dist < width * 0.04) {
+                        activeDots.push({x: dotX, y: y, dist: dist});
+                    } else {
+                        // Otherwise queue it up as a standard dull dot
+                        ctx.moveTo(dotX + defaultRadius, y);
+                        ctx.arc(dotX, y, defaultRadius, 0, PI2);
+                    }
+                }
+            }
+            ctx.fill(); // Renders thousands of inactive dots instantly
+
+            // 4. Render Active/Glowing Dots individually
+            for (let i=0; i < activeDots.length; i++) {
+                let dot = activeDots[i];
+                let brightness, radius;
+
+                if (dot.dist >= 0) {
+                    // Just hit, decay over distance
+                    const intensity = 1 - (dot.dist / (width * 0.04));
+                    brightness = 0.15 + 0.85 * Math.pow(intensity, 2);
+                    radius = trackHeight * (0.25 + 0.3 * intensity);
+                } else {
+                    // Right before hit (microsecond anticipation)
+                    brightness = 1;
+                    radius = trackHeight * 0.5;
+                }
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${brightness})`;
+                ctx.beginPath();
+                ctx.arc(dot.x, dot.y, Math.max(1, radius), 0, PI2);
+                ctx.fill();
+            }
+
+            // 5. Draw Red Playhead sweeping line
+            ctx.shadowColor = '#ff0044';
+            ctx.shadowBlur = 12;
+            ctx.strokeStyle = '#ff0044';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(lineX, 0);
+            ctx.lineTo(lineX, height);
+            ctx.stroke();
+            ctx.shadowBlur = 0; // Reset shadow so it doesn't leak
+        }
+
+        /**
+         * INITIALIZATION 
+         */
+        startBtn.addEventListener('click', () => {
+            // Fade out UI
+            uiLayer.style.opacity = '0';
+            setTimeout(() => uiLayer.style.display = 'none', 500);
+
+            // Initialize Audio
+            initAudio();
+            
+            // Browsers require audio context to resume after user interaction
+            audioCtx.resume().then(() => {
+                startTime = audioCtx.currentTime + 0.1; // Start infinitesimally in the future
+                
+                // Initialize sequencer array
+                for (let i = 0; i < NUM_TRACKS; i++) {
+                    nextNoteTimes[i] = startTime;
+                }
+                
+                isPlaying = true;
+                schedule(); // Start Audio scheduler
+                draw();     // Start Visuals rendering
+            });
+        });
+    </script>
+</body>
+</html>
